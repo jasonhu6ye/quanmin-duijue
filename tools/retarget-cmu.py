@@ -1,6 +1,6 @@
 # CMU 动捕 → 本游戏 22 点骨骼（30 帧/秒）
 import numpy as np,json,sys
-sys.path.insert(0,'.')
+sys.path.insert(0,'/tmp/w')
 from bvh import load
 RAW=json.load(open('raw2.json'));R0=np.array(RAW['Punch_Jab'][0][:21])
 MAP=['Hips','Spine','Spine1','Neck1','Head_e','LeftArm','LeftForeArm','LeftHand','LeftHandIndex1','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightArm','RightForeArm','RightHand','RightHandIndex1','RightUpLeg','RightLeg','RightFoot','RightToeBase']
@@ -22,7 +22,10 @@ def rt(f,win=45,yaw=0):
     low=np.minimum(P[:,12,1],P[:,20,1]);
     lo=np.array([low[max(0,i-8):i+9].min() for i in range(N)]);lo=np.convolve(np.pad(lo,4,mode='edge'),np.ones(9)/9,'valid')
     P[:,:21,1]-=(lo-.02)[:,None]
-    P[:,21]=[0,-.3,-1]
+    # 剑的方向：拇指一侧（握把方向），再顺着小臂带一点
+    h,t,ix=o['RightHand'],o['RThumb'],o['RightHandIndex1'];fw3=ix-h;fw3/=np.linalg.norm(fw3,axis=1,keepdims=True);t=t-h if np.abs(t-h).max()>1e-6 else o['RThumb_e']-h
+    t=t-fw3*(t*fw3).sum(1,keepdims=True);t/=np.linalg.norm(t,axis=1,keepdims=True);w=t+fw3*.55;w/=np.linalg.norm(w,axis=1,keepdims=True)
+    P[:,21]=np.stack([w[:,0]*c-w[:,2]*s,w[:,1],w[:,0]*s+w[:,2]*c],1)
     root=P[:,0,[0,2]].copy();P[:,:21,0]-=root[:,None,0];P[:,:21,2]-=root[:,None,1]
     return P,root
 if __name__=='__main__':
