@@ -28,6 +28,7 @@
 全部是 CC0（公有领域），可以商用，不要求署名，这里注明来源。
 
 - 动作：Quaternius 的 Universal Animation Library 1 和 2（Standard 版）。取出关节位置后压缩进 `index.html` 的 `MOCAP`，再用 `mov` 剪成各招的蓄力、爆发、定格、收招。没有现成动作的招式用同一副骨骼手工摆姿势。
+- 拳法：卡内基梅隆大学动作捕捉库里真人打拳的录制，换算到同一副骨骼。The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - 特效底图：Kenney 的 Particle Pack。颜色、分层和消散过程由代码生成。
 - 打击音：Kenney 的 Impact Sounds，与实时合成的声音叠在一起。
 

@@ -1,5 +1,0 @@
-// 只打包用到的动作，30 帧/秒，整数毫米，base64
-const fs=require('fs'),C=JSON.parse(fs.readFileSync('raw2.json'));
-const U={RA:['Sword_Regular_A',3,13],RB:['Sword_Regular_B',2,13],RC:['Sword_Regular_C',0,27],HC:['Sword_Heavy_Combo',3,86],SA:['Sword_Attack',6,32],RD:['Sword_Dash',2,13],BK:['Sword_Block',2,20],PJ:['Punch_Jab',0,20],PC:['Punch_Cross',0,24],MH:['Melee_Hook',0,14],MR:['Melee_Hook_Rec',0,18],SD:['Shield_Dash',0,24],OT:['OverhandThrow',3,30],HK:['Hit_Knockback',0,25],JG:['Jog_Fwd_Loop',0,28],SP:['Sprint_Loop',0,20],WK:['Walk_Loop',0,40],NJ:['NinjaJump_Start',0,10],NL:['NinjaJump_Land',0,24],TC:['TreeChopping_Loop',0,12]};
-let out=[],meta=[];for(const k in U){const[n,a,b]=U[k],F=C[n].slice(a,b+1);meta.push(k+','+a+','+F.length);for(const f of F)for(const p of f.slice(0,22))for(const v of p)out.push(Math.round(v*1000))}
-const b=Buffer.from(Int16Array.from(out).buffer).toString('base64');console.log(out.length,b.length,meta.join(';'));fs.writeFileSync('pack.txt',JSON.stringify([meta.join(';'),b]));
