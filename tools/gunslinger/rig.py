@@ -25,7 +25,7 @@ def solve(c,legs=None,torso=None):
         S=m+rotY(v(s*.185,-.01,0),w)+v(0,-math.sin(c['rl'])*s*.18,push);P[i]=S
         T=S+v(c[A+'x'],math.sin(a)*r,math.cos(a)*r)
         if A=='L' and c['fan']>0:
-            T=T*(1-c['fan'])+(P2W+v(.02,.075,-.04+c['fz']))*c['fan']
+            T=T*(1-c['fan'])+(P2W+v(.02,.075+1.1*max(0,c['fz']),-.04+c['fz']*.8))*c['fan']
         k=c[A+'b'];pole=v(s*.55,-1,-.15)*(1-k)+v(s*.35,-.3,-1)*k
         e,wr=chain(S,T,.272,.272,pole);P[i+1]=e;P[i+2]=wr;g=c[A+'g']*D;P[i+3]=wr+v(0,math.sin(g)*.122,math.cos(g)*.122)
     for s,h,f in((1,9,'l'),(-1,17,'r')):
@@ -90,10 +90,50 @@ def bake(fc,T,lead=1.25,raw=()):
         else:val[k]=[f.evaluate(i) for i in range(n)]
     return [{k:val[k][i] for k in val} for i in range(n)]
 OUT={}
-def clip(name,cn,T,keys,base=ST,legs=None,loop=0,raw=()):
-    fr=bake(curves(name+' '+cn,T,keys,base),T,raw=raw);F=[]
+# 开枪的反冲走全身：肩先被顶回去，躯干后仰、膝盖吸收，头慢一拍，最后弹回来一点
+def recoil(fr,shots):
+    b=lambda d,w:(d/w)*math.exp(1-d/w) if d>0 else 0
+    for t,w,a in shots:
+        for i,c in enumerate(fr):
+            d=i-t
+            if d<=0 or d>16:continue
+            f=(b(d,1.4)-.28*b(d-5,1.8))*a;h=(b(d-1,1.5)-.3*b(d-6,2))*a
+            c['pt']-=.085*f;c['bd']-=.05*f;c['nk']+=.13*h-.05*f;c['hz']-=.035*f;c['hy']+=.035*f
+            c['cy']+=(-.16 if w=='v' else .16 if w=='u' else 0)*f
+# 脚步：脚要么踩死，要么抬起来迈过去，不许贴着地滑。转身时两只脚轮流换
+def steps(F,long=7):
+    N=len(F);G={h:np.array([P[h+2] for P,_ in F]) for h in(9,17)};st={h:dict(p=G[h][0].copy(),s=None) for h in G};out={h:np.zeros((N,3)) for h in G};air={h:G[h][:,1]>.3 for h in G}
+    d2=lambda a,b:math.hypot(a[0]-b[0],a[2]-b[2])
+    for i in range(N):
+        for h,o in((9,17),(17,9)):
+            S=st[h];g=G[h]
+            if S['s'] is None and air[h][i]:S['p']=g[i].copy();S['air']=1;out[h][i]=g[i];continue
+            if S.get('air'):S['air']=0;S['p']=g[i].copy()
+            if S['s'] is None:
+                # 往前看几帧：目标要走开多远
+                k=min(N-1,i+2);e=max(d2(g[k],S['p']),d2(g[i],S['p']))
+                O=st[o]['s'];busy=O and (i-O[0])<.6*(O[1]-O[0])
+                if e>.075 and not busy or d2(g[i],S['p'])>.34:
+                    te=i+3
+                    while te<min(N-1,i+long) and d2(g[min(N-1,te+2)],g[te])>.04:te+=1
+                    te=min(N-1,max(te,i+2))
+                    if te>i and not air[h][te]:S['s']=(i,te,S['p'].copy(),g[te].copy())
+            if S['s']:
+                a,b,p,q=S['s'];u=min(1,(i-a)/(b-a));w=smooth(u);x=p*(1-w)+q*w;L=d2(p,q);x[1]=max(g[i][1],.1)+math.sin(math.pi*u)*(.035+.16*min(.6,L));out[h][i]=x
+                if u>=1:S['p']=q.copy();S['s']=None
+            else:out[h][i]=[S['p'][0],g[i][1],S['p'][2]]
+    for i,(P,_) in enumerate(F):
+        for h in(9,17):
+            an=out[h][i];t=P[h+3]-P[h+2];H=P[h];K=P[h+1];m=(H+P[h+2])/2;pole=K-m;n=np.linalg.norm(pole);fd=t*v(1,0,1);fd/=np.linalg.norm(fd)+1e-6;pole=pole/(n+1e-6)*min(1,n*8)+fd*.4
+            k2,a2=chain(H,an,LT,LS,pole);lift=max(0,an[1]-G[h][i][1])
+            if lift>.01:t=t-v(0,min(.12,lift*.9),0);t=t/np.linalg.norm(t)*.215
+            P[h+1],P[h+2],P[h+3]=k2,a2,a2+t
+            if P[h+3][1]<.02:P[h+3][1]=.02
+def clip(name,cn,T,keys,base=ST,legs=None,loop=0,raw=(),shots=(),foot=1,long=7,post=None):
+    fr=bake(curves(name+' '+cn,T,keys,base),T,raw=raw);recoil(fr,shots);F=[];[post(i,c) for i,c in enumerate(fr) if post]
     for i,c in enumerate(fr):
         P,fl=full(c,legs(i) if legs else None);F.append([P,fl])
+    if foot and not legs:steps(F[foot-1:],long)
     OUT[name]=dict(cn=cn,T=T,F=F,loop=loop)
 def raw(name,cn,T,fn,loop=0):
     OUT[name]=dict(cn=cn,T=T,F=[fn(i/T if loop else i) for i in range(T+(0 if loop else 1))],loop=loop)
