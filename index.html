@@ -28,6 +28,7 @@ p{margin:0 0 14px;max-width:34em}
 .go button+button{background:none;color:var(--salt);box-shadow:inset 0 0 0 2px var(--salt)}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin:0;font-size:14px}
 dl div{display:flex;gap:8px;align-items:baseline}dt{min-width:3.6em;color:var(--lamp);font-weight:700}dd{margin:0}
+#ver{margin:10px 0 0;font-size:13px;color:#8fa4c4}
 #pad{display:none;position:fixed;inset:0;z-index:3;pointer-events:none}
 .touch #pad{display:block}.inmenu #pad{display:none!important}
 #zone{position:absolute;left:0;bottom:0;width:46%;height:72%;pointer-events:auto}
@@ -59,7 +60,7 @@ body.rot{position:fixed;left:100vw;top:0;width:100vh;width:100dvh;height:100vw;t
 <h1>全民对决</h1>
 <p>海退走之后，旧物在盐里长出了壳。你是前船匠闻舵，带着一只绞盘锚，替灯船敲开去路。</p>
 <div class="go"><button id="train">进练习场</button><button id="fight">直接出战</button></div>
-<dl id="keys"></dl></div></section>
+<dl id="keys"></dl><p id="ver">版本 4，横屏版</p></div></section>
 <section class="panel" id="over" hidden><div><h2 id="ot"></h2><p id="od"></p><div class="go"><button id="o1"></button><button id="o2">回标题</button></div></div></section>
 <script>
 {
@@ -237,7 +238,7 @@ function foeTick(e){e.t++;if(e.fl)e.fl--;const p=P,dx=p.x-e.x,ad=Math.abs(dx),bu
  if(e.st==='hurt'){e.vx*=e.gnd?.84:.98;if(e.gnd&&e.t>e.ht){e.st='walk';e.t=0}return}
  if(e.st==='stun'){e.vx*=.8;if(e.brk<=0)e.st='walk';return}
  if(e.st==='down'){e.vx*=.8;if(e.t>26)e.st='walk';return}
- if(e.k==='dummy'){e.vx=(560-e.x)*.03;e.f=Math.sign(dx)||1;if(step>=3&&!e.smax){e.smax=e.shell=45}return}
+ if(e.k==='dummy'){if(e.st==='in'&&e.t>34)e.st='walk';e.vx=(560-e.x)*.03;e.f=Math.sign(dx)||1;if(step>=3&&!e.smax){e.smax=e.shell=45}return}
  if(e.st==='in'){if(e.t>34){e.st='walk';e.t=0}return}
  if(e.st==='walk'){e.f=Math.sign(dx)||1;if(e.cd>0)e.cd--;const far=e.k==='pot'?300:e.k==='dog'?130:e.k==='elder'?130:95;let v=0;
   if(e.k==='pot'&&ad<190)v=-e.f*e.d.sp;else if(ad>far)v=e.f*e.d.sp;else if(e.cd>20&&e.k==='dog')v=-e.f*.8;
@@ -341,7 +342,7 @@ function drawHero(p,ghost){const t=frame,hi=p.tide>=60;g.save();
  if(mv||p.an)stick([armL(h1)],[],8.5,rim);FL=false;g.restore()}
 function crystal(x,y,z,r){g.save();g.translate(x,y);g.rotate(r);sh(g,[[-z*.42,z*.6],[-z*.5,-z*.4],[0,-z*1.35],[z*.5,-z*.35],[z*.4,z*.6]],'#f4fdff','#5f9fd8','#ffffff',{s:1,w:2,r:2});g.fillStyle='#ffffff99';g.beginPath();g.moveTo(-z*.1,z*.5);g.lineTo(-z*.12,-z*.4);g.lineTo(0,-z*1.2);g.lineTo(z*.08,-z*.3);g.fill();g.restore()}
 function drawFoe(e){const d=e.d,s=d.sc||1,t=frame+e.id*7,w=e.st==='wind',mvn=Math.abs(e.vx)>.3,k=e.k==='dummy',atk=e.st==='atk';
- g.save();g.translate(e.x,e.y);if(e.st==='in'){g.globalAlpha=e.t/34;g.translate(0,(1-e.t/34)*26);gl(0,0,80,CY,.8,.4)}if(e.st==='dead')g.globalAlpha=1-e.t/30;
+ g.save();g.translate(e.x,e.y);if(e.st==='in'){const q=Math.min(1,e.t/34);g.globalAlpha=q;g.translate(0,(1-q)*26);gl(0,0,80,CY,.8,.4)}if(e.st==='dead')g.globalAlpha=1-e.t/30;
  g.fillStyle='#03071299';g.beginPath();g.ellipse(0,GY-e.y+2,d.w*.85,7,0,0,7);g.fill();
  if(w){const R=e.k==='elder'?175:e.k==='monk'?125:0;if(R){const q=Math.min(1,e.t/40);gl(e.f*R*.45,2,R*.8,HOT,.5+.3*Math.sin(e.t*.5),.2);g.strokeStyle=HOT;g.lineWidth=2.5;g.beginPath();g.ellipse(e.f*R*.45,2,R*.6,13,0,0,7);g.stroke();g.fillStyle='#ff4a3d55';g.beginPath();g.ellipse(e.f*R*.45,2,R*.6*q,13*q,0,0,7);g.fill()}}
  g.scale(e.f*s,s);if(!e.gnd&&!atk)g.rotate(-.5+Math.sin(t*.2)*.15);if(e.st==='down'){g.translate(0,-4);g.rotate(-1.1)}if(e.st==='stun')g.rotate(Math.sin(t*.35)*.06);if(w)g.translate(Math.sin(e.t*2.4)*1.8,0);
