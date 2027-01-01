@@ -14,7 +14,7 @@
 | 动作 | 键盘 | 手机 |
 | --- | --- | --- |
 | 移动 | A / D | 左半屏滑动 |
-| 闪避 | 双击方向，或 L | 同方向连推两次 |
+| 闪避（拳霸闪过攻击后马上普攻是反击勾拳） | 双击方向，或 L | 同方向连推两次 |
 | 普攻（可长按） | J 或空格 | 右侧按键 |
 | 拳霸：旋潮、破浪、叠浪、惊涛、怒潮 | K、U、O、I、S | 右侧按键 |
 | 剑斗士：点炉、裁帆、锤铁、迎锋、火拳形态 | K、U、O、I、S | 右侧按键 |
@@ -29,7 +29,7 @@
 
 - 动作：Quaternius 的 Universal Animation Library 1 和 2（Standard 版）。取出关节位置后压缩进 `index.html` 的 `MOCAP`，再用 `mov` 剪成各招的蓄力、爆发、定格、收招。没有现成动作的招式用同一副骨骼手工摆姿势。
 - 缆犬的动作来自 [Quaternius](https://quaternius.com) 的 Ultimate Animated Animals（CC0）。
-- 拳法：卡内基梅隆大学动作捕捉库里真人打拳的录制，换算到同一副骨骼。The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- 拳法和剑法：卡内基梅隆大学动作捕捉库里真人打拳的录制，换算到同一副骨骼。The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - 特效底图：Kenney 的 Particle Pack。颜色、分层和消散过程由代码生成。
 - 打击音：Kenney 的 Impact Sounds，与实时合成的声音叠在一起。
 

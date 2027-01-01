@@ -2,7 +2,7 @@
 import numpy as np,json,sys
 sys.path.insert(0,'/tmp/w')
 from bvh import load
-RAW=json.load(open('raw2.json'));R0=np.array(RAW['Punch_Jab'][0][:21])
+RAW=json.load(open('/tmp/w/raw2.json'));R0=np.array(RAW['Punch_Jab'][0][:21])
 MAP=['Hips','Spine','Spine1','Neck1','Head_e','LeftArm','LeftForeArm','LeftHand','LeftHandIndex1','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightArm','RightForeArm','RightHand','RightHandIndex1','RightUpLeg','RightLeg','RightFoot','RightToeBase']
 PAR=[-1,0,1,2,3,2,5,6,7,0,9,10,11,2,13,14,15,0,17,18,19]
 LEN=[0]+[np.linalg.norm(R0[i]-R0[PAR[i]]) for i in range(1,21)]
@@ -31,5 +31,5 @@ def rt(f,win=45,yaw=0):
 if __name__=='__main__':
     C={}
     for f in sys.argv[1].split(','):
-        P,r=rt(f'{f}.bvh');C['c'+f]=np.round(P,4).tolist();print(f,len(P))
-    json.dump(C,open('cmu.json','w'))
+        P,r=rt(f'/tmp/w/{f}.bvh');C['c'+f]=np.round(P,4).tolist();print(f,len(P))
+    json.dump(C,open('/tmp/w/cmu.json','w'))
