@@ -3,6 +3,13 @@
 <title>全民对决 手感原型</title>
 <meta name="claude:search" content="全民对决是一款原创横版动作 RPG 的手感原型，在浏览器里直接玩。玩家操控前船匠闻舵，用绞盘锚连招、闪避、积攒潮位并打碎敌人的盐壳。有练习场、五波敌人和无尽模式，火柴人角色配发光特效和夜景，支持键盘、手柄和触屏。">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="全民对决">
+<meta name="theme-color" content="#080d1e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=ZCOOL+XiaoWei&display=swap">
 <style>
 :root{--st:env(safe-area-inset-top);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);color-scheme:light;--ink:#080d1e;--indigo:#1d4f86;--salt:#eef4ff;--lamp:#ffb24a;--red:#c8442f}
@@ -60,7 +67,7 @@ body.rot{position:fixed;left:100vw;top:0;width:100vh;width:100dvh;height:100vw;t
 <h1>全民对决</h1>
 <p>海退走之后，旧物在盐里长出了壳。你是前船匠闻舵，带着一只绞盘锚，替灯船敲开去路。</p>
 <div class="go"><button id="train">进练习场</button><button id="fight">直接出战</button></div>
-<dl id="keys"></dl><p id="ver">版本 4，横屏版</p></div></section>
+<dl id="keys"></dl><p id="ver">版本 5，横屏全屏版</p></div></section>
 <section class="panel" id="over" hidden><div><h2 id="ot"></h2><p id="od"></p><div class="go"><button id="o1"></button><button id="o2">回标题</button></div></div></section>
 <script>
 {
@@ -393,11 +400,13 @@ function draw(){const k=cv.width/W;BS[0]=k;boil=frame/8|0;sx=calm?0:hs(frame)*sh
  g.setTransform(k,0,0,k,0,0);
  if(banner){const q=banner.t>110?(130-banner.t)/20:banner.t<20?banner.t/20:1;g.globalAlpha=q;gl(W/2,180,300,CY,.35,.25);const bs=Math.min(1,(W-60)/(banner.b.length*22||1));g.font='58px "ZCOOL XiaoWei",serif';g.textAlign='center';g.strokeStyle='#070d1a';g.lineWidth=10;g.strokeText(banner.a,W/2,206);g.fillStyle='#fff';g.fillText(banner.a,W/2,206);if(banner.b)label(banner.b,W/2,234,Math.min(22,22*bs),'#ffd76a','center');g.globalAlpha=1}}
 /* 手机始终横屏铺满；电脑保持 16:9 */
-function size(){const t=TOUCH(),rot=t&&innerHeight>innerWidth;document.body.classList.toggle('rot',rot);const w=rot?innerHeight:innerWidth,h=rot?innerWidth:innerHeight,v=$('view');document.body.classList.toggle('short',h<=430);
+function size(){const t=TOUCH(),rot=t&&innerHeight>innerWidth;document.body.classList.toggle('rot',rot);document.body.style.width=rot?innerHeight+'px':'';document.body.style.height=rot?innerWidth+'px':'';const w=rot?innerHeight:innerWidth,h=rot?innerWidth:innerHeight,v=$('view');document.body.classList.toggle('short',h<=430);
  const nw=t?Math.round(clamp(H*w/h,860,1240)):960;if(t){v.style.width=Math.min(w,h*nw/H)+'px';v.style.aspectRatio=nw+'/'+H}else v.style.width=v.style.aspectRatio='';
  const cw=v.offsetWidth,d=Math.min(2,devicePixelRatio||1);ui=clamp(nw/cw*.95,1,1.6);safeL=t?parseFloat(getComputedStyle($('sa')).paddingLeft)*nw/cw||0:0;
  if(nw!==W||!bg.length){W=nw;mkBg();draw.v=0}if(mode==='menu')cam=clamp(900-W*.73,0,WW-W);cv.width=Math.max(320,cw*d|0);cv.height=cv.width*H/W|0}
 addEventListener('resize',size);
+// 从主屏幕启动时，iPhone 稍后才给出正确的屏幕高度，补算几次
+for(const t of[300,1000])setTimeout(size,t);addEventListener('orientationchange',()=>setTimeout(size,350));addEventListener('pageshow',()=>setTimeout(size,100));
 let last=0,acc=0;function loop(t){const d=Math.min(80,t-last);last=t;if(run&&!paused){acc+=d;while(acc>=16.66){tick();acc-=16.66;if(!run)break}}else if(mode==='menu')frame++;draw();requestAnimationFrame(loop)}
 $('train').onclick=()=>start('train');$('fight').onclick=()=>start('fight');$('pause').onclick=togglePause;
 $('o2').onclick=()=>{$('over').hidden=true;$('menu').hidden=false;run=false;paused=false;menuScene()};
