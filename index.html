@@ -72,7 +72,7 @@ body.rot{position:fixed;left:100vw;top:0;width:100vh;width:100dvh;height:100vw;t
 <h1>全民对决</h1>
 <p>海退走之后，旧物在盐里长出了壳。你是码头拳手贺桩，赤手空拳，替灯船打开去路。</p>
 <div class="go"><button id="train">进练习场</button><button id="fight">直接出战</button><button id="look">看动作</button></div>
-<dl id="keys"></dl><p id="ver">版本 6，拳手版</p></div></section>
+<dl id="keys"></dl><p id="ver">版本 7，步态重做</p></div></section>
 <section id="viewer" hidden><div id="vt"><b id="vn"></b><span id="vf"></span></div><div id="vl"></div><div id="vc"><button id="vb">骨骼：显示</button><button id="vp">暂停</button><button id="vs">下一帧</button><button id="vx">返回</button></div></section>
 <section class="panel" id="over" hidden><div><h2 id="ot"></h2><p id="od"></p><div class="go"><button id="o1"></button><button id="o2">回标题</button></div></div></section>
 <script>
@@ -206,7 +206,7 @@ function heroTick(){const p=P,m=dir();p.t++;if(p.inv>0)p.inv--;if(p.dashCd>0)p.d
  if(++p.quiet>150&&p.tide>0&&mode!=='train')p.tide=Math.max(0,p.tide-.12);if(comboT>0&&--comboT===0)combo=0;
  if(buf){if(act(buf.k))buf=null;else if(--buf.t<=0)buf=null}
  const sp=4.6;
- if(p.st==='idle'){p.vx=lerp(p.vx,m*sp,p.gnd?.35:.16);if(m)p.f=Math.sign(m);p.run+=p.vx*p.f/162}
+ if(p.st==='idle'){p.vx=lerp(p.vx,m*sp,p.gnd?.35:.16);if(m)p.f=Math.sign(m);{const sp=Math.abs(p.vx);if(sp<.6)p.run=.02;else p.run+=sp/lerp(STEP_W.cyc,STEP_R.cyc,smooth(clamp((sp-2.7)/1.1,0,1)))}}
  else if(p.st==='mv'){const v=p.mv;const A=v.a;
   if(p.t===v.s){const big=v.d>=14||p.id==='E';(big?SFX.big:SFX.swing)();if(p.gnd&&p.id!=='K3')for(let i=0;i<(big?7:3);i++)FX.push({x:p.x-p.f*12,y:p.y-2,vx:-p.f*rnd(6,1.5),vy:-rnd(3,.5),s:rnd(7,3),r:0,t:0,l:16,c:MID});if(big&&!calm)kx=-p.f*5}
   p.vx=p.id==='K3'?lerp(p.vx,p.f*1.1,.3):p.id==='K1'&&p.t>=v.s&&p.t<v.s+A?p.f*16:p.id==='K2'||p.id==='E'&&p.t<v.s*.8?p.vx*.7:p.t<v.s?p.f*p.step:p.vx*(p.gnd?.72:.95);
@@ -306,7 +306,7 @@ const smooth=t=>t*t*(3-2*t),turn=(a,b,t)=>{let d=(b-a)%6.2832;if(d>3.1416)d-=6.2
 function ik(x,y,X,Y,a,b,bend){const d=clamp(Math.hypot(X-x,Y-y),.1,a+b-.1),t=Math.atan2(Y-y,X-x),k=Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1));return[x+Math.cos(t+k*bend)*a,y+Math.sin(t+k*bend)*a]}
 /* 步态：脚着地时随地面匀速后移，离地时先勾后摆再前伸 */
 function gait(ph,amp,up,g0){const u=((ph/6.2832)%1+1)%1;if(u<g0)return[lerp(amp,-amp,u/g0),0];const k=(u-g0)/(1-g0);return[lerp(-amp,amp,smooth(k)),-Math.sin(Math.pow(k,.72)*3.1416)*up]}
-const NF=120,GD=[0,-50,.13,.1,.4, 18,0,-17,0, 25,-7,14,-9];
+const NF=120,GD=[0,-54,.1,.1,.4, 18,0,-17,0, 25,-7,14,-9];
 const AIR=[1,-54,.16,.05,.2, 14,-26,-13,-12, 21,-3,-3,17];
 const CLIP={};
 /* 关键帧 → 120 帧。相邻关键帧之间用平滑曲线，经过中间帧时不停顿 */
@@ -314,17 +314,27 @@ function bake(name,cn,keys,loop){const n=keys.length,F=[];for(let f=0;f<NF;f++){
   for(let k=0;k<13;k++){const a=A[1][k],b=B[1][k],s=(p,q)=>q[0]-p[0]?(q[1][k]-p[1][k])/(q[0]-p[0]):0,lim=(x,y,m)=>x*y<=0?0:Math.sign(m)*Math.min(Math.abs(m),3*Math.min(Math.abs(x),Math.abs(y)));const mA=lim(s(Z,A),s(A,B),s(Z,B))*d,mB=lim(s(A,B),s(B,C),s(A,C))*d,t2=t*t,t3=t2*t;q.push((2*t3-3*t2+1)*a+(t3-2*t2+t)*mA+(-2*t3+3*t2)*b+(t3-t2)*mB)}F.push(q)}CLIP[name]={cn,F,loop}}
 function bakeFn(name,cn,fn,loop){CLIP[name]={cn,F:Array.from({length:NF},(_,f)=>fn(f/(loop?NF:NF-1))),loop}}
 function sample(name,u){const c=CLIP[name],x=c.loop?((u%1+1)%1)*NF:clamp(u,0,1)*(NF-1),i=Math.floor(x)%NF,j=c.loop?(i+1)%NF:Math.min(NF-1,i+1),t=x-Math.floor(x),A=c.F[i],B=c.F[j];return A.map((v,k)=>v+(B[k]-v)*t)}
-bake('idle','架势',[[0,GD],[.25,[1.6,-47.5,.16,.08,.46, 18,0,-17,0, 26,-5,15,-8]],[.5,[.6,-50.5,.12,.12,.38, 18,0,-17,0, 24,-9,13,-10]],[.75,[-1.4,-47.8,.1,.1,.34, 18,0,-17,0, 24,-6,13,-7]],[1,GD]],1);
-bakeFn('run','奔跑',u=>{const ph=u*6.2832,c=Math.cos(ph),a=gait(ph,29,27,.36),b=gait(ph+3.1416,29,27,.36),h=k=>[8+13*k,9-10*k];return[2,-50+Math.cos(ph*2-1)*3,.34+Math.sin(ph*2)*.03,-.1,-c*.7,...a,...b,...h(-c),...h(c)]},1);
+bake('idle','架势',[[0,GD],[.25,[1.6,-51.8,.13,.08,.46, 18,0,-17,0, 26,-5,15,-8]],[.5,[.6,-54.4,.1,.12,.38, 18,0,-17,0, 24,-9,13,-10]],[.75,[-1.4,-52,.08,.1,.34, 18,0,-17,0, 24,-6,13,-7]],[1,GD]],1);
+/* 走路和跑步：大腿、膝盖角度取自真人步态的大致曲线（度），脚跟先着地，脚尖最后离地，着地的脚不打滑 */
+const loopCurve=(K,u)=>{const n=K.length;u=((u%1)+1)%1;let i=n-1;while(i>0&&K[i][0]>u)i--;const P=k=>{const q=((k%n)+n)%n;return[K[q][0]+Math.floor(k/n),K[q][1]]},a=P(i-1),b=P(i),c=P(i+1),d=P(i+2),h=c[0]-b[0],t=(u-b[0])/h,m=(c[1]-a[1])/(c[0]-a[0])*h,w=(d[1]-b[1])/(d[0]-b[0])*h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*b[1]+(t3-2*t2+t)*m+(3*t2-2*t3)*c[1]+(t3-t2)*w};
+const STEP_W={cyc:76,duty:.6,x0:21,hip:-60,bob:1.5,bp:.06,lean:.07,head:.05,tw:.3,arm:[2,21,68,10],in:-.3,off:.8,flat:.16,lift:.58,thigh:[[0,26],[.12,21],[.3,5],[.5,-13],[.6,-6],[.72,16],[.86,29],[.95,28]],knee:[[0,6],[.13,18],[.3,10],[.44,7],[.6,38],[.72,62],[.85,30],[.95,5]]},
+ STEP_R={cyc:168,duty:.34,x0:28,hip:-53,bob:3.2,bp:.17,lean:.2,head:-.08,tw:.5,arm:[-12,40,92,14],in:-.12,off:.95,flat:.2,lift:.45,thigh:[[0,33],[.1,24],[.2,6],[.34,-22],[.44,-18],[.55,6],[.66,31],[.76,44],[.87,43],[.95,36]],knee:[[0,16],[.1,36],[.18,42],[.26,32],[.34,20],[.44,48],[.55,88],[.64,102],[.74,84],[.85,46],[.94,20]]};
+function foot(G,u,hx){const D=G.duty,L=10,hy=v=>G.hip+G.bob*Math.cos(12.566*(v-G.bp));u=((u%1)+1)%1;
+ const st=w=>{const a=w<G.flat?G.in*(1-smooth(w/G.flat)):w>G.lift?G.off*Math.pow((w-G.lift)/(1-G.lift),1.5):0,X=G.x0-w*D*G.cyc;return[X+(a>0?L*(1-Math.cos(a)):0),a>0?-L*Math.sin(a):0,a]};
+ if(u<D)return st(u/D);const k=(u-D)/(1-D),fk=v=>{const a=loopCurve(G.thigh,v)/57.3,b=a-loopCurve(G.knee,v)/57.3;return[hx+Math.sin(a)*29+Math.sin(b)*30,hy(v)+Math.cos(a)*29+Math.cos(b)*30+4]},q=fk(u),A=st(1),B=st(0),a=fk(D),b=fk(1),w=smooth(k);
+ const x=q[0]+lerp(A[0]-a[0],B[0]-b[0],w),y=Math.min(0,q[1]+lerp(A[1]-a[1],B[1]-b[1],w)-5*Math.sin(k*3.1416)),pt=k<.3?lerp(G.off,G.off*1.12,smooth(k/.3)):lerp(G.off*1.12,G.in,smooth((k-.3)/.7));return[x,y,Math.min(pt,Math.asin(clamp((-y+1)/L,-1,1))||0)]}
+function stepPose(G,u){const hx=1,hy=G.hip+G.bob*Math.cos(12.566*(u-G.bp)),a=foot(G,u,hx),b=foot(G,u+.5,hx),c=Math.cos(6.2832*(u+.09)),arm=k=>{const f=(G.arm[0]+G.arm[1]*k)/57.3,e=f+(G.arm[2]+G.arm[3]*k)/57.3;return[Math.sin(f)*22+Math.sin(e)*23,3+Math.cos(f)*22+Math.cos(e)*23]},m=-G.tw*c*8;
+ const U=arm(-c),V=arm(c);return[hx,hy,G.lean+Math.cos(12.566*(u-.1))*.02,G.head,-G.tw*c,a[0],a[1],b[0],b[1],U[0]+m,U[1],V[0]-m,V[1],a[2],b[2]]}
+bakeFn('walk','走路',u=>stepPose(STEP_W,u),1);bakeFn('run','奔跑',u=>stepPose(STEP_R,u),1);
 bake('air','跳跃',[[0,[2,-57,.2,0,.2, 15,-20,-17,-3, 18,-22,-6,19]],[.45,AIR],[.7,[0,-54,.1,.05,.2, 15,-18,-12,-17, 25,-7,-5,17]],[1,[-2,-56,-.04,.15,.1, 15,-4,-12,-10, 26,-16,-9,17]]]);
 bake('land','落地',[[0,[0,-54,.1,.1,.2, 17,0,-15,0, 25,-12,-9,17]],[.3,[3,-32,.55,.05,.3, 21,0,-20,0, 25,18,-4,24]],[.6,[1,-44,.28,.1,.4, 19,0,-18,0, 25,2,10,4]],[1,GD]]);
 bake('dash','闪避',[[0,GD],[.16,[8,-32,.95,-.3,.5, 34,0,-30,0, 20,8,8,6]],[.55,[6,-31,1.02,-.35,.4, 35,0,-40,-4, 18,10,6,8]],[.8,[2,-42,.45,0,.4, 22,0,-22,0, 23,0,12,-3]],[1,GD]]);
 bake('hurt','受击',[[0,GD],[.16,[-11,-47,-.55,.55,-.3, 16,-7,-19,0, 31,-4,22,14]],[.42,[-13,-43,-.42,.3,-.1, 13,0,-23,0, 27,12,16,20]],[.75,[-4,-46,0,.1,.3, 17,0,-19,0, 25,0,13,0]],[1,GD]]);
 bake('ko','倒下',[[0,GD],[.18,[-12,-46,-.6,.5,-.4, 18,-8,-16,0, 30,-12,16,-20]],[.42,[-25,-26,-1.15,.25,-.2, 20,-16,2,0, 24,-26,-6,-30]],[.56,[-27,-8,-1.5,0,0, 30,-10,18,0, 26,-24,-34,-20]],[.68,[-27,-11,-1.42,.1,0, 31,-4,18,0, 36,-6,-40,-6]],[.8,[-27,-8,-1.54,0,0, 31,0,18,0, 43,4,-43,5]],[1,[-27,-8,-1.54,0,0, 31,0,18,0, 43,4,-43,5]]]);
 /* 攻击：0～.35 蓄力，.35～.5 命中，.5～1 收势 */
-bake('L1','刺拳',[[0,GD],[.17,[-3,-49,.08,.12,.1, 17,0,-17,0, 15,-2,13,-9]],[.36,[9,-47,.24,.06,1, 29,0,-18,0, 52,-7,12,-10]],[.5,[10,-47,.26,.06,1, 29,0,-19,0, 51,-6,12,-10]],[.74,[4,-49,.16,.1,.5, 22,0,-17,0, 24,-3,14,-9]],[1,GD]]);
-bake('L2','直拳',[[0,GD],[.17,[-4,-48,.06,.14,.9, 20,0,-18,0, 27,-6,3,-4]],[.36,[14,-45,.38,.02,-1, 30,0,-21,-1, 11,-9,53,-5]],[.5,[15,-45,.4,.02,-1, 30,0,-22,-2, 11,-9,52,-4]],[.74,[6,-48,.22,.1,-.1, 24,0,-18,0, 21,-8,22,-4]],[1,GD]]);
-bake('L3','摆拳',[[0,GD],[.19,[-3,-44,.16,.16,-.9, 20,0,-18,0, 3,8,18,-10]],[.3,[6,-45,.24,.1,.3, 27,0,-19,0, 30,2,15,-10]],[.37,[11,-46,.28,.05,1, 29,0,-20,0, 47,-12,11,-9]],[.5,[11,-46,.2,.08,1, 29,0,-20,0, 30,-22,10,-9]],[.66,[6,-47,.12,.12,.9, 24,0,-18,0, 8,-15,12,-9]],[1,GD]]);
+bake('L1','刺拳',[[0,GD],[.17,[-3,-52,.08,.12,.1, 17,0,-17,0, 15,-2,13,-9]],[.36,[9,-50,.24,.06,1, 29,0,-18,0, 52,-7,12,-10]],[.5,[10,-50,.26,.06,1, 29,0,-19,0, 51,-6,12,-10]],[.74,[4,-52,.16,.1,.5, 22,0,-17,0, 24,-3,14,-9]],[1,GD]]);
+bake('L2','直拳',[[0,GD],[.17,[-4,-51,.06,.14,.9, 20,0,-18,0, 27,-6,3,-4]],[.36,[14,-48,.38,.02,-1, 30,0,-21,-1, 11,-9,53,-5]],[.5,[15,-48,.4,.02,-1, 30,0,-22,-2, 11,-9,52,-4]],[.74,[6,-51,.22,.1,-.1, 24,0,-18,0, 21,-8,22,-4]],[1,GD]]);
+bake('L3','摆拳',[[0,GD],[.19,[-3,-47,.16,.16,-.9, 20,0,-18,0, 3,8,18,-10]],[.3,[6,-48,.24,.1,.3, 27,0,-19,0, 30,2,15,-10]],[.37,[11,-49,.28,.05,1, 29,0,-20,0, 47,-12,11,-9]],[.5,[11,-49,.2,.08,1, 29,0,-20,0, 30,-22,10,-9]],[.66,[6,-50,.12,.12,.9, 24,0,-18,0, 8,-15,12,-9]],[1,GD]]);
 bake('L4','重拳',[[0,GD],[.2,[-12,-53,-.34,.16,1, 13,-13,-17,0, 27,-9,-3,9]],[.3,[2,-48,.2,.1,.2, 32,-5,-20,0, 20,-4,18,3]],[.37,[22,-36,.72,-.1,-1, 43,0,-26,0, 0,12,50,8]],[.55,[23,-35,.78,-.1,-1, 43,0,-27,0, -1,13,47,17]],[.78,[11,-43,.38,.05,-.2, 30,0,-20,0, 14,2,22,6]],[1,GD]]);
 bake('H','升拳',[[0,GD],[.2,[2,-31,.58,-.05,.7, 21,0,-20,0, 20,-5,0,32]],[.3,[6,-40,.3,0,0, 22,0,-18,0, 16,-2,26,18]],[.37,[10,-61,-.2,-.3,-1, 20,0,-8,-9, 6,8,23,-47]],[.52,[11,-63,-.28,-.35,-1, 19,-5,-7,-15, 2,14,14,-51]],[.76,[5,-51,0,0,-.2, 19,0,-14,0, 18,2,16,-22]],[1,GD]]);
 bake('AL','空中拳',[[0,AIR],[.18,[-3,-55,-.28,.15,.9, 13,-28,-16,-18, 24,-4,-2,9]],[.37,[7,-53,.48,0,-1, 21,-20,-26,-24, 0,12,47,17]],[.52,[7,-53,.52,0,-1, 21,-19,-27,-25, -1,13,46,18]],[1,AIR]]);
@@ -335,15 +345,16 @@ bakeFn('K3','连拳',u=>{const t=clamp((u-.1)/.72,0,1),n=8,ph=t*n,i=Math.floor(p
 bake('E','崩潮拳',[[0,GD],[.12,[-10,-43,-.05,.1,.9, 17,0,-23,0, 26,-3,-4,16]],[.27,[-17,-39,-.24,.12,1, 14,0,-29,0, 30,-8,-9,25]],[.36,[27,-35,.66,-.2,-1, 50,0,-31,0, -1,13,54,1]],[.66,[28,-34,.7,-.2,-1, 50,0,-32,0, -2,14,53,3]],[.84,[13,-42,.35,0,-.2, 32,0,-22,0, 12,4,24,2]],[1,GD]]);
 /* 由姿势解出所有骨骼关节 */
 function joints(q,TR=39,LA=29,LB=30){const [hx,hy,l,n,tw]=q,S=[hx+Math.sin(l)*TR,hy-Math.cos(l)*TR],hl=l*.45+n,H=[S[0]+Math.sin(hl)*18+2,S[1]-Math.cos(hl)*18],M=[(S[0]+hx)/2-Math.cos(l)*3.2,(S[1]+hy)/2-Math.sin(l)*3.2],c=Math.cos(l),s=Math.sin(l);
- const leg=(o,x,y)=>{const X=hx+o,d=Math.hypot(x-X,y-4-hy),m=LA+LB-.4;if(d>m){x=X+(x-X)*m/d;y=hy+(y-4-hy)*m/d+4}const k=ik(X,hy,x,y-4,LA,LB,-1),ft=y<-3?clamp(Math.atan2(y-4-k[1],x-k[0])-1.25,-.2,1.1):0;return[[X,hy],k,[x,y-4],[x+Math.cos(ft)*9,Math.min(y-3+Math.sin(ft)*9,Math.max(y-3,-3))]]};
+ const leg=(o,x,y,ang)=>{const X=hx+o,d=Math.hypot(x-X,y-4-hy),m=LA+LB-.4;if(d>m){x=X+(x-X)*m/d;y=hy+(y-4-hy)*m/d+4}const k=ik(X,hy,x,y-4,LA,LB,-1),ft=ang!==undefined?ang:y<-3?clamp(Math.atan2(y-4-k[1],x-k[0])-1.25,-.2,1.1):0;return[[X,hy],k,[x,y-4],[x+Math.cos(ft)*9,Math.min(y-3+Math.sin(ft)*9,Math.max(y-3,-3))]]};
  const arm=(o,x,y)=>{const a=[S[0]+o*c,S[1]+3+o*s];let X=S[0]+x,Y=S[1]+y;const d=Math.hypot(X-a[0],Y-a[1]),m=44.6;if(d>m){X=a[0]+(X-a[0])*m/d;Y=a[1]+(Y-a[1])*m/d}return[a,ik(a[0],a[1],X,Y,22,23,1),[X,Y]]};
- return{S,H,M,hip:[hx,hy],A:leg(tw*2.5,q[5],q[6]),B:leg(-tw*2.5,q[7],q[8]),U:arm(tw*8,q[9],q[10]),V:arm(-tw*8,q[11],q[12])}}
+ return{S,H,M,hip:[hx,hy],A:leg(tw*2.5,q[5],q[6],q[13]),B:leg(-tw*2.5,q[7],q[8],q[14]),U:arm(tw*8,q[9],q[10]),V:arm(-tw*8,q[11],q[12])}}
+for(const c of Object.values(CLIP))for(const q of c.F)if(q.length<15){const J=joints(q),a=L=>Math.atan2(L[3][1]-L[2][1]-1,L[3][0]-L[2][0]);q.push(a(J.A),a(J.B))}
 /* 当前动作取哪一帧 */
 const moveU=p=>{const v=p.mv;if(v.every)return p.t/(v.s+v.a+v.r);return p.t<v.s?p.t/v.s*.35:p.t<v.s+v.a?.35+(p.t-v.s)/v.a*.15:.5+(p.t-v.s-v.a)/v.r*.5};
 function poseTick(p){p.lpo=p.po;let n,u,k=.34;const sp=Math.abs(p.vx);
  if(p.st==='mv'){n=p.id;u=moveU(p);k=p.t<3?.55:.92}else if(p.st==='ko'){n='ko';u=p.t/75;k=.8}else if(p.st==='hurt'){n='hurt';u=p.t/19;k=.85}else if(p.st==='dash'){n='dash';u=p.t/24;k=.75}
- else if(!p.gnd){n='air';u=clamp((p.vy+12)/25,0,1);k=.36}else if(sp>.6){n='run';u=p.run;k=.5}else if(p.lt>0){n='land';u=1-p.lt/14;k=.6}else{n='idle';u=p.idle=(p.idle||0)+1/76;k=.26}
- let T=sample(n,u);if(n==='run'&&sp<4){const w=clamp(sp/4,0,1),G=sample('idle',0);T=T.map((v,i)=>lerp(G[i],v,w))}
+ else if(!p.gnd){n='air';u=clamp((p.vy+12)/25,0,1);k=.36}else if(sp>.6){n='run';u=p.run;p.rt=p.pf===p.f?(p.rt||0)+1:0;k=Math.min(.95,.3+p.rt*.07)}else if(p.lt>0){n='land';u=1-p.lt/14;k=.6}else{n='idle';u=p.idle=(p.idle||0)+1/76;k=.26}
+ if(n!=='run')p.rt=0;let T=sample(n,u);if(n==='run'){const w=smooth(clamp((sp-2.7)/1.1,0,1));if(w<1){const G=sample('walk',u);T=T.map((v,i)=>lerp(G[i],v,w))}if(sp<1.8){const w=clamp(sp/1.8,0,1),G=sample('idle',0);T=T.map((v,i)=>lerp(G[i],v,w))}}
  if(!p.po){p.po=p.lpo=T;p.pf=p.f;return}if(p.pf!==p.f){const m=p.po.slice();for(const i of[0,2,4,5,7,9,11])m[i]*=-.7;p.po=p.lpo=m;p.pf=p.f}p.po=p.po.map((v,i)=>v+(T[i]-v)*k)}
 const fist=(p,w)=>{const J=joints(p.po||GD),q=(w==='u'?J.U:J.V)[2];return[p.x+q[0]*p.f,p.y+q[1]]};
 /* 全黑身体：躯干、四肢、拳头、头 */
@@ -407,7 +418,7 @@ function drawFoe(e){const d=e.d,s=d.sc||1,t=frame+e.id*7,w=e.st==='wind',mvn=Mat
   stick([L(-22,0),L(20,.9),L(-27,.9),L(25,0),{p:[[-27+bx,y+sb*-1],[-8+bx,y-7-Math.abs(sb)*.5],[10+bx,y-4],[24+bx,y-3+sb],[hx,hy]],w:10},{p:[[-27+bx,y-sb],[-43+bx,y-9-sb],[-50+bx,y-27+tl],[-42+bx,y-38+tl],[-35+bx,y-31+tl]],w:4.5},{p:[[hx,hy],[hx+25,hy+1]],w:6},{p:[[hx-1,hy+4],[hx+19,hy+5+jw],[hx+25,hy-1+jw]],w:4.5},{p:[[hx-5,hy-6],[hx-13,hy-21]],w:4.5}],[[hx,hy,9.5]],8,rim);eyes(hx+4,hy-3,eye)}
  else if(e.k==='pot'){const b=Math.sin(t*.09)*3-(w?5:0),rim=w?'#ff8a78':'#9fd0ff',L=[];for(let i=0;i<4;i++){const x=[-14,-6,7,15][i],o=i*1.7,gt=mvn?gait(ph*1.6+o*1.85,8,8,.6):[0,0],fx=x*2.1+gt[0]+(limp?Math.sin(t*.3+o)*6:0),fy=gt[1]-(limp?10:0);L.push({p:[[x,-30+b],ik(x,-30+b,fx,fy-2,20,24,x<0?1:-1),[fx,fy-2]],w:5})}
   L.push({p:[[16,-40+b],[30,-44+b],[42,-62+b]],w:8},{p:[[-8,-62+b],[8,-62+b]],w:5},{p:[[0,-62+b],[0,-72+b]],w:5},{p:[[-19,-34+b],[-31,-42+b],[-29,-55+b],[-17,-54+b]],w:4});stick(L,[[0,-42+b,19]],6,rim);eyes(8,-44+b,eye,1.3);if(w){gl(46,-66+b,12+e.t*.8,HOT,1);g.fillStyle='#fff';g.beginPath();g.arc(46,-66+b,2+e.t*.1,0,7);g.fill()}}
- else{const rim=k?'#e8c08a':w?'#ff8a78':'#8ff0dc',wd=e.k==='elder'?46:42,up=w?smooth(Math.min(1,e.t/(wd*.7))):0,rec=atk?smooth(clamp((e.t-14)/20,0,1)):0,G1=gait(ph*1.15,15,8,.56),G2=gait(ph*1.15+3.1416,15,8,.56),br=Math.sin(t*.06);
+ else{const rim=k?'#e8c08a':w?'#ff8a78':'#8ff0dc',wd=e.k==='elder'?46:42,up=w?smooth(Math.min(1,e.t/(wd*.7))):0,rec=atk?smooth(clamp((e.t-14)/20,0,1)):0,gu=ph/(2.8*s),sm=q=>[q[0]*.7,q[1]*.7],G1=sm(foot(STEP_W,gu,1)),G2=sm(foot(STEP_W,gu+.5,1)),br=Math.sin(t*.06);
   const T=limp?PO([0,-46],.25,[13+Math.sin(t*.25)*5,-9],[-3+Math.cos(t*.25)*5,-3]):e.st==='hurt'?PO([-6,-44],-.45,[14,-3],[-12,0],.3):e.st==='stun'?PO([Math.sin(t*.12)*3,-42],.42+Math.sin(t*.12)*.12,[13,0],[-13,0],.5):w?PO([-9*up,-46-2*up],-.42*up,[13,-7*up],[-15,0],-.1):atk?mixP(PO([13,-36],.72,[28,0],[-20,0],.1),PO([0,-46],.05,[12,0],[-12,0]),rec):mvn?PO([1,-46+Math.cos(ph*2.3)*1.3],.14,G1,G2):PO([br,-46+br*.8],.06,[12,0],[-12,0],br*.04);
   const q0=follow(e,flat(T),atk&&e.t<5?.75:.26),J=jointsE(q0,17),hp2=J.hip,N=J.S,ln=N[0],HD=J.H;
   {const X=(N[0]+hp2[0])/2,Y=(N[1]+hp2[1])/2;g.strokeStyle='#000';g.lineWidth=11;g.beginPath();g.ellipse(X,Y,23,9,0,0,7);g.stroke();if(FL){g.strokeStyle='#fff';g.lineWidth=8;g.stroke()}}
